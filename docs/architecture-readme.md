@@ -11,7 +11,7 @@ This document describes the technical shape of the Avkash open core: stack, work
 | Runtime         | Bun                                                          |
 | HTTP            | Hono                                                         |
 | ORM             | Drizzle + PostgreSQL 16                                      |
-| Auth            | Better Auth with email/password, Slack OAuth, and API keys   |
+| Auth            | Better Auth with email/password, Google Workspace, phone OTP |
 | AuthZ           | OpenFGA for relationship-based and field-level authorisation |
 | Background jobs | BullMQ + Redis                                               |
 | Tooling         | Turborepo + pnpm workspaces                                  |
@@ -28,7 +28,7 @@ packages/
   shared/   AuthContext, DomainError taxonomy, primitives
   config/   Zod-validated env, fails fast at boot
   db/       Drizzle schema, client, database error mapping
-  auth/     Better Auth and API keys
+  auth/     Better Auth (email/password, Google, phone OTP)
   authz/    OpenFGA client, model bootstrap, health
   authz-sync/ Writes FGA tuples from domain events
   org/      Organisation lifecycle, invitations
@@ -37,11 +37,11 @@ packages/
   attendance/ Punches, shifts, devices, workweek
   holidays/ Holiday calendars
   policy/   Policy rules, level restrictions
-  documents/ Document storage
+  documents/ Document storage (stub — not implemented yet)
   field-policy/ Per-field visibility and write gates
   jobs/     BullMQ queues and schedule definitions
   notifications/ Email and SMS dispatch
-  slack/    Slack SDK wiring
+  slack/    Slack transport (placeholder — not implemented yet)
   events/   In-process event bus
   i18n/     Message catalog, error translation
   emails/   React Email templates
@@ -53,7 +53,7 @@ Packages are just-in-time: no publish step and no package build step for local d
 
 ## Open-Core Boundary
 
-The public repository contains the HR foundation: platform packages, identity, authorisation, organisation, people, leave, attendance, holidays, policy, documents, notifications, Slack, jobs, and event infrastructure.
+The public repository contains the HR foundation: platform packages, identity, authorisation, organisation, people, leave, attendance, holidays, policy, notifications, jobs, and event infrastructure. The `documents` and `slack` packages are placeholders and are not functional yet.
 
 Private modules live outside this repository. Payroll, statutory compliance, performance, recruitment, analytics, billing, provider administration, and the hosted UI are composed in Avkash Cloud.
 

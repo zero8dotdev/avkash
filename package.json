@@ -12,6 +12,7 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
+    "lint:copy": "bun scripts/lint-copy.ts",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "db:push": "turbo run db:push",
