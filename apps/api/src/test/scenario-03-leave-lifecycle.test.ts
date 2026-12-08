@@ -1,8 +1,15 @@
 // Scenario 3 — Leave lifecycle: apply, approve, balance, overlap guard
 // Tests the full apply → approve flow and that double-booking is blocked.
+//
+// Approval is authorized by OpenFGA (employee → team → approver), so this suite
+// needs a reachable OpenFGA at FGA_API_URL. After wiring the team manager we sync
+// the org's tuples with the same state-based writer the reconciler/backfill use,
+// instead of waiting on the worker's async outbox relay.
 
 import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
 import { applyLeave, approveLeave, getBalance, setOpeningBalance } from '@avkash/leave';
+import { bootAuthz } from '@avkash/authz';
+import { syncOrgTuples } from '@avkash/authz-sync';
 import { db, schema } from '@avkash/db';
 import { eq } from 'drizzle-orm';
 import {
@@ -21,6 +28,8 @@ let employee: TestEmployee;
 let manager: TestEmployee;
 
 beforeAll(async () => {
+  // Find-or-create the OpenFGA store and load the model (as API/worker boot does).
+  await bootAuthz();
   fx = await createMahalaxmiOrg();
 
   manager = await createEmployee(fx.orgId, {
@@ -34,11 +43,13 @@ beforeAll(async () => {
     teamId: fx.team.corporate,
   });
 
-  // Wire manager into the corporate team's managers array so canApprove returns true.
+  // Wire manager into the corporate team's managers array, then project the org
+  // graph into OpenFGA so team:corporate#manager@user:<manager> exists.
   await db
     .update(schema.team)
     .set({ managers: [manager.userId] })
     .where(eq(schema.team.teamId, fx.team.corporate));
+  await syncOrgTuples(fx.orgId);
 
   // Seed 10 EL days via the domain API.
   await setOpeningBalance(adminCtx(fx.orgId, manager.userId), {
@@ -99,9 +110,9 @@ describe('Leave lifecycle — Corporate team', () => {
     expect(typeof bal.available === 'number' ? bal.available : 0).toBeLessThan(10);
   });
 
-  it('USER cannot approve their own leave (NOT_TEAM_APPROVER)', async () => {
+  it('USER cannot approve their own leave (FORBIDDEN_RELATION from OpenFGA)', async () => {
     await expect(approveLeave(userCtx(fx.orgId, employee.userId), leaveId)).rejects.toMatchObject({
-      code: 'NOT_TEAM_APPROVER',
+      code: 'FORBIDDEN_RELATION',
     });
   });
 });

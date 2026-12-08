@@ -72,7 +72,7 @@ Audited against branch `main` @ `cb81715`, 2026-12-09.
 | Geofenced / IP-restricted punches                    | tempting                                  | lat/long/radius/IP allowlist are stored but not enforced.                                                                                                    |
 | PAN / Aadhaar / salary protection                    | tempting DPDP headline                    | The field-group mechanism is real; those columns aren't in the employee schema yet. Claim the mechanism, not the fields.                                     |
 | PF / ESI / PT / TDS, payroll                         | —                                         | Not built. Payroll is a planned Cloud module.                                                                                                                |
-| "Test-covered" / test counts as marketing            | —                                         | Tests exist, but CI doesn't run them, and route coverage is sparse. Don't use coverage as a selling point until CI runs `pnpm test`.                         |
+| "Test-covered" / test counts as marketing            | —                                         | CI now runs all 336 tests, but HTTP route-level coverage is still sparse. Don't use coverage as a selling point.                                             |
 
 ## Launch blockers — status
 
@@ -93,14 +93,14 @@ message under `Accept-Language: hi`.
    rewritten to the verified sequence; host ports made overridable (`POSTGRES_PORT`, `REDIS_PORT`,
    `API_PORT`, `FGA_PORT`).
 5. ✅ **Architecture doc** claimed Slack OAuth, API keys and a documents module. Corrected.
-6. ✅ **CI didn't run tests.** New `test` job: Postgres service → `db:push` → all 9 domain packages
-   (285 tests, all passing locally on a fresh DB).
+6. ✅ **CI didn't run tests.** New `test` job: Postgres service + in-memory OpenFGA → `db:push` → `pnpm test`
+   (336 tests, 10 packages, all passing locally on a fresh DB).
 
-## Open follow-ups (not blocking launch copy)
+## Follow-ups
 
-- **API scenario suite isn't in CI.** `apps/api/src/test/scenario-*` needs a live OpenFGA store and the
-  worker's tuple relay. Against a full stack 48/51 pass; the 3 failures are all in
-  `apps/api/src/test/scenario-03-leave-lifecycle.test.ts`, which approves before the approver tuple is
-  relayed and still expects the pre-OpenFGA `NOT_TEAM_APPROVER` code (now `FORBIDDEN_RELATION`). Update
-  that test, then add OpenFGA to the CI job and drop the `--filter`.
-- **No test count in copy** until the scenario suite is green in CI.
+- ✅ **API scenario suite now runs in CI.** `apps/api/src/test/scenario-03-leave-lifecycle.test.ts` wired
+  the team manager straight into the DB without projecting it into OpenFGA, then expected the
+  pre-OpenFGA `NOT_TEAM_APPROVER` code. It now boots the FGA store/model, runs `syncOrgTuples` (the
+  reconciler's writer), and expects `FORBIDDEN_RELATION`. The CI `test` job starts an in-memory OpenFGA
+  and runs `pnpm test` unfiltered: 336 tests across 10 packages, green 3/3 consecutive local runs.
+- Test counts may now appear in technical copy (e.g. the Show HN thread, if asked) — not in headlines.

@@ -77,6 +77,7 @@ jobs:
 
     env:
       DATABASE_URL: postgres://avkash:avkash@localhost:5432/avkash
+      FGA_API_URL: http://localhost:8080
 
     steps:
       - uses: actions/checkout@v4
@@ -97,11 +98,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # OpenFGA with its default in-memory datastore: the API scenario suite
+      # boots the store + model itself (bootAuthz) and syncs tuples per test org.
+      - name: Start OpenFGA
+        run: |
+          docker run -d --name openfga -p 8080:8080 openfga/openfga:v1.8 run
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8080/healthz && exit 0
+            sleep 2
+          done
+          docker logs openfga
+          exit 1
+
       - name: Sync schema
         run: pnpm db:push
 
-      # Domain package tests. The apps/api scenario suite also needs a live OpenFGA
-      # store and the worker's tuple relay; scenario-03 still asserts pre-OpenFGA
-      # approval errors. Re-include it once that suite is updated.
-      - name: Test (domain packages)
-        run: pnpm test --filter='!@avkash/api'
+      - name: Test
+        run: pnpm test
