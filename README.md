@@ -37,9 +37,6 @@ employment, compensation, identity, medical). If you can't see a group, it isn't
 response. Sensitive reads are logged. If the authorization service is down, requests are refused, never
 allowed.
 
-Every claim on this page is mapped to the code and tests behind it in
-[docs/launch/claims.md](docs/launch/claims.md).
-
 ---
 
 ## What's in the open core

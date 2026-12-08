@@ -1,15 +1,19 @@
 /**
  * lint-copy — keeps launch copy honest.
  *
- * 1. Puffery: public copy (README.md, docs/launch/**) must contain zero banned words.
- *    A line containing `lint-copy-ignore` is skipped (used only where the list itself is documented).
- * 2. Claims ledger: every `path:line` evidence reference in docs/launch/claims.md must point at a
- *    file that exists and a line that exists. A claim whose evidence moved or vanished fails CI.
+ * 1. Puffery: public copy (README.md, plus every .md in the launch kit if present) must contain zero
+ *    banned words. A line containing `lint-copy-ignore` is skipped.
+ * 2. Claims ledger: if the launch kit is present, every `path:line` evidence reference in its
+ *    claims.md must point at a file and line that exist in this repo.
+ *
+ * The launch kit is kept outside this public repo. Point at it with LAUNCH_DIR:
+ *   LAUNCH_DIR=../avkash-launch pnpm lint:copy
+ * Without LAUNCH_DIR (e.g. in CI) only README.md is checked.
  *
  * Run: bun scripts/lint-copy.ts   (exit 1 on any violation)
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 
 const ROOT = join(import.meta.dir, '..');
 
@@ -47,7 +51,12 @@ function walk(dir: string): string[] {
   });
 }
 
-const copyFiles = [join(ROOT, 'README.md'), ...walk(join(ROOT, 'docs/launch'))];
+const LAUNCH_DIR = process.env.LAUNCH_DIR ? resolve(process.env.LAUNCH_DIR) : null;
+if (LAUNCH_DIR && !existsSync(LAUNCH_DIR)) {
+  console.error(`lint-copy: LAUNCH_DIR not found: ${LAUNCH_DIR}`);
+  process.exit(1);
+}
+const copyFiles = [join(ROOT, 'README.md'), ...(LAUNCH_DIR ? walk(LAUNCH_DIR) : [])];
 const errors: string[] = [];
 
 for (const file of copyFiles) {
@@ -56,13 +65,13 @@ for (const file of copyFiles) {
     .forEach((line, i) => {
       if (line.includes('lint-copy-ignore')) return;
       const m = line.match(BANNED_RE);
-      if (m) errors.push(`${relative(ROOT, file)}:${i + 1}  puffery "${m[1]}"`);
+      if (m) errors.push(`${relative(process.cwd(), file)}:${i + 1}  puffery "${m[1]}"`);
     });
 }
 
-const ledger = join(ROOT, 'docs/launch/claims.md');
 let refs = 0;
-if (existsSync(ledger)) {
+const ledger = LAUNCH_DIR ? join(LAUNCH_DIR, 'claims.md') : null;
+if (ledger && existsSync(ledger)) {
   const EVIDENCE_RE = /`((?:apps|packages|docs|scripts|docker)\/[\w./@-]+\.\w+)(?::(\d+))?`/g;
   for (const [, path, line] of readFileSync(ledger, 'utf8').matchAll(EVIDENCE_RE)) {
     refs++;
@@ -77,12 +86,15 @@ if (existsSync(ledger)) {
     }
   }
   if (refs === 0) errors.push('claims.md  no evidence references found');
-} else {
-  errors.push('docs/launch/claims.md missing');
+} else if (ledger) {
+  errors.push(`claims.md missing in ${LAUNCH_DIR}`);
 }
 
 if (errors.length) {
   console.error(`lint-copy: ${errors.length} problem(s)\n` + errors.map((e) => `  ${e}`).join('\n'));
   process.exit(1);
 }
-console.log(`lint-copy: ${copyFiles.length} copy files clean, ${refs} claim evidence refs resolve`);
+console.log(
+  `lint-copy: ${copyFiles.length} copy files clean` +
+    (ledger ? `, ${refs} claim evidence refs resolve` : ' (no LAUNCH_DIR: README only)')
+);
