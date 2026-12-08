@@ -6,3 +6,9 @@ allowBuilds:
   msgpackr-extract: true
   sharp: true
   unrs-resolver: true
+# Security overrides for transitive dev-tool deps (Dependabot / pnpm audit).
+# esbuild <0.24.3: pulled in via drizzle-kit → @esbuild-kit/esm-loader.
+# fast-uri <3.1.4: pulled in via @commitlint/load → ajv.
+overrides:
+  esbuild@<0.24.3: ^0.25.12
+  fast-uri@<3.1.4: ^3.1.4

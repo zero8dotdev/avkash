@@ -25,10 +25,10 @@
   "devDependencies": {
     "@avkash/eslint-config": "workspace:*",
     "@avkash/tsconfig": "workspace:*",
-    "@react-email/ui": "^6.5.0",
+    "@react-email/ui": "^6.11.19",
     "@types/react": "^19.2.16",
     "@types/react-dom": "^19.2.3",
-    "react-email": "^6.5.0",
+    "react-email": "^6.11.19",
     "typescript": "^5.8.2"
   }
 }

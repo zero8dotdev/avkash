@@ -13,16 +13,16 @@
     "clean": "rm -rf .turbo node_modules dist"
   },
   "dependencies": {
-    "@avkash/shared": "workspace:*",
-    "@avkash/i18n": "workspace:*",
     "@avkash/auth": "workspace:*",
     "@avkash/authz": "workspace:*",
     "@avkash/db": "workspace:*",
-    "hono": "^4.6.0"
+    "@avkash/i18n": "workspace:*",
+    "@avkash/shared": "workspace:*",
+    "hono": "^4.13.23"
   },
   "devDependencies": {
-    "@avkash/tsconfig": "workspace:*",
     "@avkash/eslint-config": "workspace:*",
+    "@avkash/tsconfig": "workspace:*",
     "@types/bun": "^1.1.0",
     "typescript": "^5.8.2"
   }
