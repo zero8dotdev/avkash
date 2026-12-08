@@ -6,7 +6,7 @@ containers, what it needs, can it run on a small box, is the license honest, is 
 **Goal:** P2 (self-host inquiries), S3/S4.
 **Rules:** follow the subreddit's self-promotion rules (check the current sidebar); post as the author,
 say so in line one, answer every comment.
-**Pre-flight:** claims.md launch blocker #1 fixed. This audience runs `docker compose up` before reading.
+**Pre-flight:** re-run the quickstart on a clean machine first. This audience runs `docker compose up` before reading.
 
 ---
 
@@ -31,8 +31,10 @@ If you want HR data on your own box and are happy to hit an API or build a small
 - API (Bun + Hono)
 - Worker (BullMQ — accruals, probation confirmation, escalations, holiday refresh)
 
-Only `DATABASE_URL` is strictly required; email (Resend) and SMS (MSG91) fall back to logging to the
-console if you don't configure them.
+`docker compose up -d --build`, then one `pnpm db:push` from the host to create the schema (no
+versioned migrations yet — see below). Defaults work out of the box for a local try; set a real
+`BETTER_AUTH_SECRET` before anything else. Email (Resend) and SMS (MSG91) fall back to logging to the
+console if you don't configure them. Host ports are overridable if 5432/8080 are already taken.
 
 **What it's good at:** companies where people don't all work Monday to Friday — overnight shifts,
 every-other-Saturday patterns, probation rules, comp-off, blackout periods, different overtime thresholds

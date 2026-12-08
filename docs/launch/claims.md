@@ -55,7 +55,7 @@ Audited against branch `main` @ `cb81715`, 2026-12-09.
 | Org email-domain verification by DNS TXT, invite-only signup                                                      | ✅     | `packages/org/src/domain.ts`                                                              | —                                                                                                                    |
 | Location/department transfers, temporary or permanent, with history                                               | 🟡     | `packages/db/src/schema/transfer.ts`                                                      | `packages/users/src/transfers.test.ts`. **No team/manager transfers**; attendance doesn't use the transfer yet       |
 | Versioned HR policy documents with tracked acknowledgements                                                       | ✅     | `packages/db/src/schema/policy.ts`, `apps/api/src/routes/policies.ts`                     | `packages/policy/src/applicability.test.ts`                                                                          |
-| Self-hostable: Postgres, Redis, OpenFGA, API, worker via Docker Compose                                           | 🟡     | `docker-compose.yml`, `packages/config/src/index.ts`                                      | **Launch blocker** — see below. Until fixed, document the explicit service list                                      |
+| Self-hostable: Postgres, Redis, OpenFGA, API, worker via Docker Compose                                           | ✅     | `docker-compose.yml`, `packages/config/src/index.ts`                                      | Verified cold start 2026-12-09 (see below). Schema still needs `pnpm db:push` from the host                          |
 
 ## ❌ Cut — do not claim (the hardest part of this audit)
 
@@ -74,16 +74,33 @@ Audited against branch `main` @ `cb81715`, 2026-12-09.
 | PF / ESI / PT / TDS, payroll                         | —                                         | Not built. Payroll is a planned Cloud module.                                                                                                                |
 | "Test-covered" / test counts as marketing            | —                                         | Tests exist, but CI doesn't run them, and route coverage is sparse. Don't use coverage as a selling point until CI runs `pnpm test`.                         |
 
-## Launch blockers (fix before posting; not marketing work)
+## Launch blockers — status
 
-1. **`docker compose up` fails.** `docker-compose.yml` defines a `web` service built from
-   `docker/web.Dockerfile`, which builds `@avkash/web` — but there is no `apps/web` in the open core.
-   Any Show HN reader who runs the obvious command hits a build failure in the first minute. Either remove
-   the `web` service from the open-core compose file, or document
-   `docker compose up -d postgres redis openfga-db-init openfga-migrate openfga api worker`.
-2. **`.env.example` lists `SLACK_*` and `NEXT_PUBLIC_API_URL`**, which do nothing. Remove them so the
-   env file doesn't promise Slack either.
-3. ~~**`docs/architecture-readme.md`** claimed Slack OAuth, API keys and a documents module.~~ Fixed on this
-   branch (README and architecture doc both corrected).
-4. **CI doesn't run tests.** Not a copy blocker (we don't claim coverage), but the first serious HN
-   commenter will check.
+All four original blockers are resolved on this branch. Verified 2026-12-09 with a cold
+`docker compose up -d --build` (separate project, alternate ports) → `pnpm db:push` → `/health/ready` =
+`{"status":"ready"}` → `POST /orgs` created an org → unauthenticated call returned 401 with a Hindi
+message under `Accept-Language: hi`.
+
+1. ✅ **`docker compose up` failed** (built a `web` app not in the open core). Removed the `web` service and the
+   web Dockerfile.
+2. ✅ **API booted before OpenFGA**, so the authz store/model never loaded and guarded routes returned 503
+   until a manual restart. `api` and `worker` now wait for `openfga` to be healthy.
+3. ✅ **`DATABASE_URL=… pnpm db:push` silently did nothing** — Turbo's strict env mode dropped the variable,
+   drizzle fell back to a credential-less default, failed, and Turbo still reported success. `turbo.json`
+   now passes `DATABASE_URL` to `db:push`, `db:studio` and `test`; the drizzle fallback matches the compose
+   defaults.
+4. ✅ **`.env.example` / technical README promised Slack, API keys and a web URL.** Removed; quickstart
+   rewritten to the verified sequence; host ports made overridable (`POSTGRES_PORT`, `REDIS_PORT`,
+   `API_PORT`, `FGA_PORT`).
+5. ✅ **Architecture doc** claimed Slack OAuth, API keys and a documents module. Corrected.
+6. ✅ **CI didn't run tests.** New `test` job: Postgres service → `db:push` → all 9 domain packages
+   (285 tests, all passing locally on a fresh DB).
+
+## Open follow-ups (not blocking launch copy)
+
+- **API scenario suite isn't in CI.** `apps/api/src/test/scenario-*` needs a live OpenFGA store and the
+  worker's tuple relay. Against a full stack 48/51 pass; the 3 failures are all in
+  `apps/api/src/test/scenario-03-leave-lifecycle.test.ts`, which approves before the approver tuple is
+  relayed and still expects the pre-OpenFGA `NOT_TEAM_APPROVER` code (now `FORBIDDEN_RELATION`). Update
+  that test, then add OpenFGA to the CI job and drop the `--filter`.
+- **No test count in copy** until the scenario suite is green in CI.

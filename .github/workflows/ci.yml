@@ -55,3 +55,53 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: avkash
+          POSTGRES_PASSWORD: avkash
+          POSTGRES_DB: avkash
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U avkash -d avkash"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://avkash:avkash@localhost:5432/avkash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.3.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.6
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync schema
+        run: pnpm db:push
+
+      # Domain package tests. The apps/api scenario suite also needs a live OpenFGA
+      # store and the worker's tuple relay; scenario-03 still asserts pre-OpenFGA
+      # approval errors. Re-include it once that suite is updated.
+      - name: Test (domain packages)
+        run: pnpm test --filter='!@avkash/api'

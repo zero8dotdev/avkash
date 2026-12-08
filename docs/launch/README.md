@@ -31,5 +31,6 @@ calls it).
 
 ## Before posting anything
 
-Fix launch blocker #1 in claims.md: `docker compose up` fails because the compose file builds a `web`
-app that isn't in the open core. Every developer channel depends on that command working.
+The launch blockers in claims.md are resolved and the self-host path was verified from a cold start.
+What's left is human work: confirm the public repo URL in the channel drafts, fill in name/contact
+placeholders, and pick the Show HN title.

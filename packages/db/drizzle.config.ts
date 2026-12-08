@@ -8,6 +8,7 @@ export default defineConfig({
   schema: './src/schema/index.ts',
   dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? 'postgres://localhost:5432/avkash',
+    // Fallback matches the docker-compose defaults so a bare `pnpm db:push` works locally.
+    url: process.env.DATABASE_URL ?? 'postgres://avkash:avkash@localhost:5432/avkash',
   },
 });

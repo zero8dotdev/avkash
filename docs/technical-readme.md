@@ -6,18 +6,32 @@ This document covers the practical details for running and developing the Avkash
 
 ## Self-Hosting
 
-**Prerequisites:** Docker, Postgres 16, Redis.
+**Prerequisites:** Docker with Compose, Node >= 20 and pnpm (to sync the schema), and Bun if you run the
+API outside Docker.
 
 ```bash
 git clone https://github.com/zero8dotdev/avkash.git
 cd avkash
-cp .env.example .env   # fill in DATABASE_URL, BETTER_AUTH_SECRET at minimum
-docker compose up -d
+cp .env.example .env        # optional: defaults work for a local evaluation
+docker compose up -d --build
+pnpm install
+DATABASE_URL=postgres://avkash:avkash@localhost:5432/avkash pnpm db:push
+curl localhost:3001/health/ready   # → {"status":"ready"}
 ```
 
-The compose file starts Postgres, Redis, OpenFGA, the API server on `:3001`, and the background worker. The API is ready when `/health/ready` returns `{"status":"ready"}`.
+Compose starts Postgres 16, Redis 7, OpenFGA (with its own logical database on the same Postgres), the API
+on `:3001`, and the background worker. The API waits for OpenFGA to be healthy, then creates the OpenFGA
+store and loads the authorization model on boot (look for `[authz] store=… model=…` in
+`docker compose logs api`).
 
-For production use, point `DATABASE_URL` and `REDIS_URL` at your own infrastructure and run only the `api` and `worker` services.
+The worker logs `relation … does not exist` until `db:push` has run; it recovers on its own once the
+schema exists.
+
+If ports 5432, 6379, 3001 or 8080 are taken, set `POSTGRES_PORT`, `REDIS_PORT`, `API_PORT` or `FGA_PORT`
+in `.env` (and use the matching port in `DATABASE_URL` for `db:push`).
+
+For anything beyond local evaluation: set a real `BETTER_AUTH_SECRET` (32+ random bytes), point
+`DATABASE_URL` and `REDIS_URL` at your own infrastructure, and run only the `api` and `worker` services.
 
 ### Schema
 
@@ -25,25 +39,24 @@ For production use, point `DATABASE_URL` and `REDIS_URL` at your own infrastruct
 pnpm db:push   # drizzle-kit push; no migration files yet
 ```
 
-There are no versioned migration files yet. `db:push` syncs the schema to the database. Switch to `drizzle-kit generate` plus `migrate` before you have production data you cannot push over.
+There are no versioned migration files yet. `db:push` syncs the schema to the database. Switch to
+`drizzle-kit generate` plus `migrate` before you have production data you cannot push over.
 
 ### Environment Variables
 
-| Variable              | Required        | Default                  | Notes                                     |
-| --------------------- | --------------- | ------------------------ | ----------------------------------------- |
-| `DATABASE_URL`        | yes             | -                        | Postgres connection string                |
-| `BETTER_AUTH_SECRET`  | yes             | -                        | At least 32 random bytes                  |
-| `REDIS_URL`           | yes, for worker | `redis://localhost:6379` | BullMQ broker                             |
-| `FGA_API_URL`         | yes             | `http://localhost:8080`  | OpenFGA HTTP endpoint                     |
-| `FGA_STORE_ID`        | yes             | -                        | Created on first boot                     |
-| `FGA_MODEL_ID`        | yes             | -                        | Auth model ID                             |
-| `CORS_ORIGIN`         | no              | `http://localhost:3000`  | Comma-separated allowed origins           |
-| `PORT`                | no              | `3001`                   | API listen port                           |
-| `RESEND_API_KEY`      | no              | -                        | Email delivery; console fallback if blank |
-| `MSG91_AUTH_KEY`      | no              | -                        | SMS delivery; silent if blank             |
-| `SLACK_CLIENT_ID`     | no              | -                        | Slack OAuth login                         |
-| `SLACK_CLIENT_SECRET` | no              | -                        | Slack OAuth login                         |
-| `INTERNAL_API_TOKEN`  | no              | `dev-cron-token`         | Guards `/internal` scheduler endpoints    |
+| Variable             | Required          | Default                  | Notes                                     |
+| -------------------- | ----------------- | ------------------------ | ----------------------------------------- |
+| `DATABASE_URL`       | yes               | set by compose           | Postgres connection string                |
+| `BETTER_AUTH_SECRET` | yes, for real use | `dev-secret-change-me`   | At least 32 random bytes                  |
+| `REDIS_URL`          | yes, for worker   | `redis://localhost:6379` | BullMQ broker                             |
+| `FGA_API_URL`        | yes               | `http://localhost:8080`  | OpenFGA HTTP endpoint                     |
+| `FGA_STORE_ID`       | no                | -                        | Found or created by the API on boot       |
+| `CORS_ORIGIN`        | no                | `http://localhost:3000`  | Comma-separated allowed origins           |
+| `PORT`               | no                | `3001`                   | API listen port                           |
+| `RESEND_API_KEY`     | no                | -                        | Email delivery; console fallback if blank |
+| `MSG91_AUTH_KEY`     | no                | -                        | SMS delivery; console fallback if blank   |
+| `APP_URL`            | no                | `http://localhost:3000`  | Your front-end's URL (invitation links)   |
+| `INTERNAL_API_TOKEN` | no                | `dev-cron-token`         | Guards `/internal` scheduler endpoints    |
 
 ---
 
@@ -72,7 +85,7 @@ docker compose up -d --build --force-recreate api
 
 Base URL: `http://localhost:3001`
 
-Auth: send a `Better-Auth-Session` cookie from `POST /api/auth/sign-in` or an `Authorization: Bearer <api-key>` header.
+Auth: send the Better Auth session cookie from `POST /api/auth/sign-in/email` (or Google / phone OTP sign-in). API keys are not implemented yet. Attendance devices authenticate to `POST /attendance/punch` with a per-device secret.
 
 Representative endpoints:
 

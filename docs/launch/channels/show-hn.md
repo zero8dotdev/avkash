@@ -4,7 +4,7 @@
 specificity, honesty about gaps, and an interesting problem. Punishes marketing voice instantly.
 **Goal:** P2 (licensing / self-host inquiries) and P3 (self-hosters reporting a real rule).
 **Post on:** a weekday, ~08:00–09:00 US Eastern. Founder posts and stays in the thread for 6+ hours.
-**Pre-flight:** launch blocker #1 in claims.md (`docker compose up`) must be fixed first. Non-negotiable.
+**Pre-flight:** re-run the self-host quickstart in `docs/technical-readme.md` on a clean machine the day before. Non-negotiable.
 
 ---
 

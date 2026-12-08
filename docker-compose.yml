@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-avkash}
       POSTGRES_DB: ${POSTGRES_DB:-avkash}
     ports:
-      - '5432:5432'
+      - '${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -24,7 +24,7 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     ports:
-      - '6379:6379'
+      - '${REDIS_PORT:-6379}:6379'
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
@@ -40,17 +40,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # The API creates/loads the OpenFGA store + model once at boot; if FGA isn't
+      # up yet, every authz-guarded route returns 503 until the API restarts.
+      openfga:
+        condition: service_healthy
     environment:
       PORT: 3001
       DATABASE_URL: postgres://${POSTGRES_USER:-avkash}:${POSTGRES_PASSWORD:-avkash}@postgres:5432/${POSTGRES_DB:-avkash}
       # Better Auth — set a strong secret in real use; this default is dev-only.
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-secret-change-me}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3001}
-      # Public web app URL — used to build invitation accept links.
+      # Public URL of your front-end (Avkash Cloud UI or your own) — used to build
+      # invitation accept links. The open core ships no UI.
       APP_URL: ${APP_URL:-http://localhost:3000}
-      # Slack login (leave blank until you have credentials).
-      SLACK_CLIENT_ID: ${SLACK_CLIENT_ID:-}
-      SLACK_CLIENT_SECRET: ${SLACK_CLIENT_SECRET:-}
       # Cron token for the /internal endpoints (scheduler must send X-Internal-Token).
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-dev-cron-token}
       # In-network FGA address (host default localhost:8080 doesn't resolve in-container).
@@ -64,7 +66,7 @@ services:
       MSG91_SENDER_ID: ${MSG91_SENDER_ID:-}
       MSG91_TEMPLATE_ID: ${MSG91_TEMPLATE_ID:-}
     ports:
-      - '3001:3001'
+      - '${API_PORT:-3001}:3001'
     healthcheck:
       test:
         - CMD
@@ -76,22 +78,6 @@ services:
       retries: 5
       start_period: 10s
 
-  # ── Web — SvelteKit on Node (adapter-node) ──────────────────────────────────
-  web:
-    build:
-      context: .
-      dockerfile: docker/web.Dockerfile
-    restart: unless-stopped
-    depends_on:
-      - api
-    environment:
-      # PUBLIC_API_URL is consumed by both the server-side hooks (session check)
-      # and injected by Vite at build time for browser-side fetches.
-      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:3001}
-      PORT: 3000
-    ports:
-      - '3000:3000'
-
   # ── Worker — Bun process running BullMQ scheduler + maintenance jobs ─────────
   worker:
     build:
@@ -102,6 +88,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      openfga:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-avkash}:${POSTGRES_PASSWORD:-avkash}@postgres:5432/${POSTGRES_DB:-avkash}
@@ -171,7 +159,7 @@ services:
       OPENFGA_DATASTORE_URI: postgres://${POSTGRES_USER:-avkash}:${POSTGRES_PASSWORD:-avkash}@postgres:5432/openfga?sslmode=disable
       OPENFGA_HTTP_ADDR: 0.0.0.0:8080
     ports:
-      - '8080:8080' # HTTP API; 8081 gRPC if needed
+      - '${FGA_PORT:-8080}:8080' # HTTP API; 8081 gRPC if needed
     healthcheck:
       # The openfga image is distroless — no shell/wget. Use the bundled gRPC probe.
       test: ['CMD', '/usr/local/bin/grpc_health_probe', '-addr=localhost:8081']
