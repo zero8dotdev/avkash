@@ -15,14 +15,14 @@
   },
   "dependencies": {
     "@avkash/config": "workspace:*",
-    "@avkash/shared": "workspace:*",
     "@avkash/db": "workspace:*",
     "@avkash/emails": "workspace:*",
-    "drizzle-orm": "^0.38.0"
+    "@avkash/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
-    "@avkash/tsconfig": "workspace:*",
     "@avkash/eslint-config": "workspace:*",
+    "@avkash/tsconfig": "workspace:*",
     "@types/node": "^20.17.27",
     "typescript": "^5.8.2"
   }

@@ -18,7 +18,7 @@
   "dependencies": {
     "@avkash/config": "workspace:*",
     "@avkash/shared": "workspace:*",
-    "@openfga/sdk": "^0.9.6",
+    "@openfga/sdk": "^0.9.8",
     "@openfga/syntax-transformer": "^0.2.1"
   },
   "devDependencies": {

@@ -14,16 +14,16 @@
     "clean": "rm -rf .turbo node_modules dist"
   },
   "dependencies": {
-    "@avkash/db": "workspace:*",
-    "@avkash/shared": "workspace:*",
     "@avkash/config": "workspace:*",
+    "@avkash/db": "workspace:*",
     "@avkash/notifications": "workspace:*",
-    "better-auth": "^1.2.0",
-    "drizzle-orm": "^0.38.0"
+    "@avkash/shared": "workspace:*",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
-    "@avkash/tsconfig": "workspace:*",
     "@avkash/eslint-config": "workspace:*",
+    "@avkash/tsconfig": "workspace:*",
     "@types/node": "^20.17.27",
     "typescript": "^5.8.2"
   }
