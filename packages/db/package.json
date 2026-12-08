@@ -18,14 +18,14 @@
   },
   "dependencies": {
     "@avkash/shared": "workspace:*",
-    "drizzle-orm": "^0.38.0",
+    "drizzle-orm": "^0.45.4",
     "postgres": "^3.4.5"
   },
   "devDependencies": {
-    "@avkash/tsconfig": "workspace:*",
     "@avkash/eslint-config": "workspace:*",
+    "@avkash/tsconfig": "workspace:*",
     "@types/node": "^20.17.27",
-    "drizzle-kit": "^0.30.0",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^5.8.2"
   }
 }
